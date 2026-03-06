@@ -1,0 +1,13 @@
+.venv/
+venv/
+env/
+pycache/
+.DS_Store
+Thumbs.db
+PDFs/
+Old/
+temp_pdfs/
+*.pdf
+*.db
+*.xlsx
+*.csv
