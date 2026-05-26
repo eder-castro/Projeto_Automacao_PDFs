@@ -2,6 +2,7 @@ import os
 from config import PASTA_PDFS
 from text_pdf import extrair_dados_PDFSelecionavel
 from image_pdf import executa_PDFImg
+from export import salvar_no_excel
 
 if __name__ == "__main__":
     processados_selec = 0   
@@ -9,6 +10,8 @@ if __name__ == "__main__":
     problema_selec = []
     arquivos_para_reprocessar = 0
     arquivos_nao_processados = []
+    
+    # Esta é a lista que acumula todos os dicionários
     dados_extraidos = []
 
     # 1. Listar o conteúdo da pasta principal
@@ -44,7 +47,11 @@ if __name__ == "__main__":
                                 arquivos_nao_processados.append(arquivo)
                                 arquivos_para_reprocessar += 1
                             else:
-                                dados_extraidos.append(dados)
+                                # Correção: garante que listas sejam desempacotadas
+                                if isinstance(dados, list):
+                                    dados_extraidos.extend(dados)
+                                else:
+                                    dados_extraidos.append(dados)
                                 processados_selec += 1
                                 if status == "problema_parcial":
                                     problema_selec.append(arquivo)
@@ -60,20 +67,24 @@ if __name__ == "__main__":
                 print(f"\n--- Reprocessando {arquivos_para_reprocessar} arquivos em {nome_subpasta} que não foram processados inicialmente ---")
                 for arquivo_reprocessar in arquivos_nao_processados:
                     print("- - - - - Reprocessando arquivo ", arquivo_reprocessar, "com a função IMG - - - - -")
-                    processados_img += 1
                     
                     caminho_reprocessar = os.path.join(caminho_completo_item, arquivo_reprocessar)
                     
                     # Chama a função do módulo image_pdf
                     resultados_ocr = executa_PDFImg(caminho_reprocessar, arquivo_reprocessar)
+                    
                     if resultados_ocr:
-                        for res in resultados_ocr:
-                            dados_extraidos.append(res)
+                        # Correção: desempacota a lista retornada pelo OCR
+                        if isinstance(resultados_ocr, list):
+                            dados_extraidos.extend(resultados_ocr)
+                        else:
+                            dados_extraidos.append(resultados_ocr)
+                        processados_img += 1
                             
             arquivos_para_reprocessar = 0
             arquivos_nao_processados.clear()
 
-    # Prints finais idênticos ao seu código original
+    # Prints finais
     print("\n- - - - - - - - - - - - - - - - - - DADOS  EXTRAÍDOS - - - - - - - - - - - - - - - - - -")
     for item in dados_extraidos:
         print(item)
@@ -81,4 +92,9 @@ if __name__ == "__main__":
     print(f"Total de arquivos processados pelo Selec = {processados_selec}")
     print(f"Total de arquivos processados pelo Img = {processados_img}")
     print(f"TOTAL DE {processados_selec + processados_img} ARQUIVOS PROCESSADOS...")
-    print(problema_selec)
+    if problema_selec:
+        print(f"Arquivos com problema parcial no Selec: {problema_selec}")
+    
+    # 4. CHAMA A FUNÇÃO DE EXPORTAÇÃO AQUI (Dentro do bloco main e com a variável correta)
+    print("\n[EXPORTAÇÃO] Iniciando gravação na planilha Excel...")
+    salvar_no_excel(dados_extraidos)
